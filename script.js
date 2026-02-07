@@ -37,7 +37,6 @@ let E = "🚀",
   cb = 0,
   cbM = 0,
   slU = 0,
-  nxB = 0,
   nmC = 0,
   mgC = 0,
   lbH = 0,
@@ -61,7 +60,13 @@ let E = "🚀",
   sCoins = [],
   maxShields = 6,
   curShield = null,
-  coinSpawnT = 0;
+  coinSpawnT = 0,
+  combo = 0,
+  comboT = 0,
+  gC = 0,
+  sC = 0,
+  vC = 0,
+  newU = "";
 
 const c = document.getElementById("g"),
   cx = c.getContext("2d"),
@@ -85,9 +90,11 @@ const c = document.getElementById("g"),
   bgrB = document.getElementById("bgr"),
   bvcB = document.getElementById("bvc"),
   bsaB = document.getElementById("bsa"),
+  bkB = document.getElementById("bk"),
   mcp = document.getElementById("mcp"),
   emcB = document.getElementById("emc"),
-  htE = document.getElementById("ht");
+  htE = document.getElementById("ht"),
+  muteBtn = document.getElementById("muteBtn");
 
 function ml() {
   return cb < 2 ? 1 : cb < 5 ? 2 : cb < 10 ? 3 : 5;
@@ -178,12 +185,17 @@ document.querySelectorAll(".eb").forEach((b) => {
 });
 document.querySelector(".eb").classList.add("sel");
 
+ldP();
 stB.onclick = () => {
   N = pnI.value.trim() || "Player";
   s.style.display = "none";
   sel.style.display = "flex";
+  updSel();
   rC();
   window.addEventListener("resize", rC);
+  if (!A) A = new (window.AudioContext || window.webkitAudioContext)();
+  if (A.state === "suspended") A.resume();
+  startMusic();
 };
 
 bgrB.onclick = () => {
@@ -203,6 +215,15 @@ bgrB.onclick = () => {
 };
 
 bvcB.onclick = () => {
+  if (!isU("voice")) {
+    let t = document.getElementById("tst");
+    t.textContent = "LOCKED";
+    t.style.display = "block";
+    pS(300, 0.1);
+    setTimeout(() => (t.style.display = "none"), 800);
+    return;
+  }
+  if (newU === "voice") newU = "";
   MODE = "voice";
   sel.style.display = "none";
   c.style.display = "block";
@@ -211,6 +232,15 @@ bvcB.onclick = () => {
 };
 
 bsaB.onclick = () => {
+  if (!isU("shield")) {
+    let t = document.getElementById("tst");
+    t.textContent = "LOCKED";
+    t.style.display = "block";
+    pS(300, 0.1);
+    setTimeout(() => (t.style.display = "none"), 800);
+    return;
+  }
+  if (newU === "shield") newU = "";
   MODE = "shield";
   sel.style.display = "none";
   c.style.display = "block";
@@ -303,7 +333,6 @@ function iG() {
   nbT = 0;
   nbX = W * 0.2;
   nbY = H * 0.3;
-  nxB = Date.now() + 600;
   gS();
   uU();
   loopId++;
@@ -372,21 +401,6 @@ function pL() {
   } else {
     vx *= 0.8;
     vy *= 0.8;
-  }
-
-  // Background beat
-  if (A && A.state === "running" && now > nxB) {
-    nxB = now + Math.max(350, 600 - T * 5);
-    let o = A.createOscillator(),
-      g = A.createGain();
-    o.connect(g);
-    g.connect(A.destination);
-    o.type = "sine";
-    o.frequency.value = 80;
-    g.gain.setValueAtTime(0.06, A.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, A.currentTime + 0.08);
-    o.start(A.currentTime);
-    o.stop(A.currentTime + 0.08);
   }
 
   // Boss spawn
@@ -489,14 +503,17 @@ function pL() {
         let m = ml(),
           pts = 10 * m;
         S += pts;
-        if (mU > now) mgC++;
+        fT(it.x, it.y, "+" + pts, "#ff0");
+        if (mU > now) {
+          mgC++;
+          hit(3, "rgba(255,255,255,0.4)", 0);
+        }
         if (m > oldM) {
-          fT(px, py - 30, "x" + m + "!", "#ff0");
+          fT(px, py - 30, "x" + m + "!", "#0f0");
           slU = now + 200;
         }
         if (cb > cbM) cbM = cb;
         pS(800 + cb * 20, 0.1);
-        hit(4, "rgba(255,220,50,1)", 1);
         bst(it.x, it.y, "#fd0");
       } else if (it.type === "bomb") {
         L--;
@@ -553,7 +570,8 @@ function dL() {
   let el = Date.now() - dS;
   if (el > 1000) {
     G = "gameover";
-    fsE.textContent = N + " — " + S + (cbM > 1 ? " (best x" + cbM + ")" : "");
+    aC("gyro", S);
+    fsE.textContent = N + " - " + S + (cbM > 1 ? " (best x" + cbM + ")" : "");
     go.style.display = "flex";
     return;
   }
@@ -615,6 +633,7 @@ function sD(t) {
     pS(150, 0.3);
     hit(18, "rgba(180,80,255,1)", 8);
   }
+  playGameOverMusic();
 }
 function bst(x, y, co) {
   for (let i = 0; i < 8; i++) {
@@ -823,30 +842,47 @@ function dr() {
 }
 
 function dC(x, y) {
+  let float = Math.sin(T * 3 + x * 0.1) * 3;
+  let rot = (T * 2 + x * 0.1) % (Math.PI * 2);
+  let scaleX = Math.cos(rot) * 0.8;
+  cx.save();
+  cx.translate(x, y + float);
+  cx.scale(scaleX < 0 ? -scaleX : scaleX, 1);
   cx.fillStyle = "#fd0";
+  cx.shadowBlur = 8;
+  cx.shadowColor = "#fd0";
   cx.beginPath();
-  cx.arc(x, y, 12, 0, Math.PI * 2);
+  cx.ellipse(0, 0, 12, 12, 0, 0, Math.PI * 2);
   cx.fill();
+  cx.shadowBlur = 0;
   cx.fillStyle = "#feb";
   cx.beginPath();
-  cx.arc(x - 4, y - 4, 5, 0, Math.PI * 2);
+  cx.ellipse(-3, -3, 5, 5, 0, 0, Math.PI * 2);
   cx.fill();
+  cx.restore();
 }
 function dB(x, y) {
+  let float = Math.sin(T * 2.5 + x * 0.1) * 2;
+  cx.save();
+  cx.translate(x, y + float);
   cx.fillStyle = "#222";
+  cx.shadowBlur = 6;
+  cx.shadowColor = "#f44";
   cx.beginPath();
-  cx.arc(x, y, 11, 0, Math.PI * 2);
+  cx.arc(0, 0, 11, 0, Math.PI * 2);
   cx.fill();
+  cx.shadowBlur = 0;
   cx.strokeStyle = "#444";
   cx.lineWidth = 2;
   cx.beginPath();
-  cx.moveTo(x, y - 11);
-  cx.lineTo(x, y - 18);
+  cx.moveTo(0, -11);
+  cx.lineTo(0, -18);
   cx.stroke();
   cx.fillStyle = "#f44";
   cx.beginPath();
-  cx.arc(x, y - 18, 3, 0, Math.PI * 2);
+  cx.arc(0, -18, 3, 0, Math.PI * 2);
   cx.fill();
+  cx.restore();
 }
 function dM(x, y) {
   cx.fillStyle = "#e33";
@@ -952,7 +988,7 @@ function uU() {
   }
 }
 function pS(f, d) {
-  if (!A) return;
+  if (!A || isMuted) return;
   let o = A.createOscillator(),
     g = A.createGain();
   o.connect(g);
@@ -963,9 +999,157 @@ function pS(f, d) {
   o.start(A.currentTime);
   o.stop(A.currentTime + d);
 }
+function ldP() {
+  try {
+    let d = localStorage.getItem("jx");
+    if (d) {
+      let p = d.split(",");
+      gC = parseInt(p[0]) || 0;
+      sC = parseInt(p[1]) || 0;
+      vC = parseInt(p[2]) || 0;
+    }
+  } catch (e) {}
+}
+function svP() {
+  try {
+    localStorage.setItem("jx", gC + "," + sC + "," + vC);
+  } catch (e) {}
+}
+function isU(m) {
+  if (m === "gyro") return true;
+  if (m === "shield") return gC >= 250;
+  if (m === "voice") return sC >= 150;
+  return false;
+}
+function aC(m, n = 1) {
+  let wasU = { shield: isU("shield"), voice: isU("voice") };
+  if (m === "gyro") gC += n;
+  else if (m === "shield") sC += n;
+  else if (m === "voice") vC += n;
+  svP();
+  if (!wasU.shield && isU("shield")) unlk("shield");
+  if (!wasU.voice && isU("voice")) unlk("voice");
+}
+function unlk(m) {
+  newU = m;
+  fT(W / 2, H / 2 - 100, "Congratulations!", "#0ff");
+  fT(W / 2, H / 2 - 60, "New Game Unlocked!", "#0f0");
+  let nm = m === "shield" ? "Shield Arena" : "Voice Jetpack";
+  fT(W / 2, H / 2 - 20, nm, "#ff0");
+  hit(12, "rgba(100,255,100,0.7)", 3);
+  pS(660, 0.2);
+  setTimeout(() => pS(880, 0.2), 120);
+  setTimeout(() => pS(1100, 0.2), 240);
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      let x = W / 2 + (Math.random() - 0.5) * W * 0.6,
+        y = H / 2 + (Math.random() - 0.5) * H * 0.4,
+        c = ["#ff0", "#0f0", "#0ff", "#f0f"][Math.floor(Math.random() * 4)];
+      bst(x, y, c);
+    }, i * 40);
+  }
+  updSel();
+}
+function updSel() {
+  bsaB.disabled = !isU("shield");
+  bsaB.style.opacity = isU("shield") ? "1" : "0.4";
+  bsaB.style.animation = newU === "shield" ? "pulse 1.5s infinite" : "";
+  bsaB.style.boxShadow =
+    newU === "shield" ? "0 0 20px rgba(100,255,100,0.8)" : "";
+  bvcB.disabled = !isU("voice");
+  bvcB.style.opacity = isU("voice") ? "1" : "0.4";
+  bvcB.style.animation = newU === "voice" ? "pulse 1.5s infinite" : "";
+  bvcB.style.boxShadow = newU === "voice" ? "0 0 20px rgba(100,255,100,0.8)" : "";
+  let spd = document.getElementById("spd");
+  if (spd) spd.style.display = isU("shield") ? "none" : "block";
+  let sp = document.getElementById("sp");
+  if (sp) sp.textContent = gC + "/250";
+  let spb = document.getElementById("spb");
+  if (spb) spb.style.width = Math.min(100, (gC / 250) * 100) + "%";
+  let vpd = document.getElementById("vpd");
+  if (vpd) vpd.style.display = isU("voice") ? "none" : "block";
+  let vp = document.getElementById("vp");
+  if (vp) vp.textContent = sC + "/150";
+  let vpb = document.getElementById("vpb");
+  if (vpb) vpb.style.width = Math.min(100, (sC / 150) * 100) + "%";
+}
+
+let bgM = null,
+  bgG = null,
+  musicType = "",
+  isMuted = false;
+
+muteBtn.onclick = () => {
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? "🔇" : "🔊";
+  if (isMuted) {
+    stopBgMusic();
+  } else if (G === "setup" || G === "play") {
+    startMusic();
+  }
+};
+
+function startMusic() {
+  if (bgM || !A || isMuted) return;
+  let notes = [220, 247, 277, 330, 370, 277, 247];
+  let idx = 0;
+  bgG = A.createGain();
+  bgG.gain.value = 0;
+  bgG.connect(A.destination);
+  bgG.gain.linearRampToValueAtTime(0.08, A.currentTime + 0.5);
+  function playNote() {
+    if (!bgM) return;
+    let o = A.createOscillator();
+    o.type = "sine";
+    o.frequency.value = notes[idx];
+    o.connect(bgG);
+    o.start(A.currentTime);
+    o.stop(A.currentTime + 0.35);
+    idx = (idx + 1) % notes.length;
+    setTimeout(playNote, 500);
+  }
+  bgM = true;
+  playNote();
+}
+function playGameOverMusic() {
+  stopBgMusic();
+  if (!A || isMuted) return;
+  let notes = [330, 294, 262, 220, 196, 175];
+  let idx = 0;
+  let g = A.createGain();
+  g.gain.value = 0.12;
+  g.connect(A.destination);
+  function playNote() {
+    if (idx >= notes.length) {
+      g.gain.linearRampToValueAtTime(0, A.currentTime + 0.8);
+      return;
+    }
+    let o = A.createOscillator();
+    o.type = "triangle";
+    o.frequency.value = notes[idx];
+    o.connect(g);
+    o.start(A.currentTime);
+    o.stop(A.currentTime + 0.5);
+    idx++;
+    setTimeout(playNote, 350);
+  }
+  playNote();
+}
+function stopBgMusic() {
+  bgM = null;
+  musicType = "";
+  if (bgG) {
+    bgG.gain.linearRampToValueAtTime(0, A.currentTime + 0.3);
+    setTimeout(() => {
+      if (bgG) bgG.disconnect();
+      bgG = null;
+    }, 350);
+  }
+}
 
 rB.onclick = () => {
   go.style.display = "none";
+  startMusic();
   MODE === "gyro" ? iG() : MODE === "voice" ? iV() : iS();
 };
 cgB.onclick = () => {
@@ -975,7 +1159,9 @@ cgB.onclick = () => {
   if (MODE === "voice") stopMic();
   if (MODE === "shield") curShield = null;
   sel.style.display = "flex";
+  updSel();
   G = "setup";
+  startMusic();
 };
 csB.onclick = () => {
   go.style.display = "none";
@@ -985,6 +1171,11 @@ csB.onclick = () => {
   if (MODE === "shield") curShield = null;
   s.style.display = "block";
   G = "setup";
+  startMusic();
+};
+bkB.onclick = () => {
+  sel.style.display = "none";
+  s.style.display = "block";
 };
 
 let tX = 0,
@@ -1108,6 +1299,7 @@ function iV() {
   nbX = W * 0.2;
   nbY = H * 0.3;
   gS();
+  htE.textContent = "Make noise to fly!";
   htE.style.display = "block";
   setTimeout(() => (htE.style.display = "none"), 1500);
   lvE.textContent = "Pillars: 0";
@@ -1124,7 +1316,8 @@ function iV() {
     else if (G === "dying") {
       if (Date.now() - dS > 800) {
         G = "gameover";
-        fsE.textContent = N + " — " + S + " pillars";
+        aC("voice", S);
+        fsE.textContent = N + " - " + S + " pillars";
         go.style.display = "flex";
       } else drV();
     }
@@ -1146,20 +1339,20 @@ function vL() {
   let speed = 150 + T * 6;
   scX += speed * dt;
 
-  // Mic volume - SUPER sensitive!
+  // Mic volume - calibrated for noisy environments
   if (micA) {
     micA.getByteTimeDomainData(micN);
     let sum = 0;
     for (let i = 0; i < micN.length; i++) sum += Math.abs(micN[i] - 128);
     let raw = sum / micN.length / 128;
-    if (now < calT) base = Math.max(base, raw * 0.3);
-    let eff = Math.max(0, (raw - base) * 3.5);
+    if (now < calT) base = Math.max(base, raw * 0.24);
+    let eff = Math.max(0, (raw - base) * 4.2);
     vol = vol * 0.55 + eff * 0.45;
   }
 
-  // Physics - VERY STRONG thrust!
-  let gravity = 600;
-  let thrust = vol * 5500;
+  // Physics - balanced thrust for auditorium setting
+  let gravity = 650;
+  let thrust = vol * 6200;
   vY += (gravity - thrust) * dt;
   if (vol > 0.08) vY *= 0.94;
   vY = Math.max(-550, Math.min(550, vY));
@@ -1343,6 +1536,8 @@ function iS() {
   T = 0;
   sT = 0;
   coinSpawnT = 0;
+  combo = 0;
+  comboT = 0;
   sh = 0;
   frz = 0;
   fxA = 0;
@@ -1367,7 +1562,8 @@ function iS() {
     else if (G === "dying") {
       if (Date.now() - dS > 1000) {
         G = "gameover";
-        fsE.textContent = N + " — " + S;
+        aC("shield", S);
+        fsE.textContent = N + " - " + S;
         go.style.display = "flex";
       } else drSA();
     }
@@ -1384,6 +1580,9 @@ function sL() {
   nbT += dt * 0.5;
   nbX = W * 0.2 + Math.sin(nbT) * 0.08 * W;
   nbY = H * 0.3 + Math.cos(nbT * 0.7) * 0.06 * H;
+
+  // Combo timeout
+  if (combo > 0 && now > comboT) combo = 0;
 
   // Remove expired shields
   for (let i = shields.length - 1; i >= 0; i--) {
@@ -1493,6 +1692,7 @@ function sL() {
         dist = Math.sqrt(dx * dx + dy * dy);
       if (dist < e.r + P) {
         L--;
+        combo = 0;
         pS(200, 0.2);
         hit(10, "rgba(255,60,60,1)", 3);
         bst(e.x, e.y, "#f44");
@@ -1511,20 +1711,46 @@ function sL() {
     c.x += c.vx * dt;
     c.y += c.vy * dt;
 
-    // Check if coin hits rocket (collect it!)
-    let dx = c.x - W / 2,
-      dy = c.y - H / 2,
-      dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist < c.r + P) {
-      S += 15;
-      pS(800, 0.1);
-      hit(4, "rgba(255,220,50,1)", 1);
-      bst(c.x, c.y, "#fd0");
-      sCoins.splice(i, 1);
-      uU();
-    } else if (c.x < -50 || c.x > W + 50 || c.y < -50 || c.y > H + 50) {
-      // Coin missed - remove it
-      sCoins.splice(i, 1);
+    // Check collision with shields
+    let blocked = false;
+    for (let j = 0; j < shields.length; j++) {
+      let sh = shields[j];
+      let vx = c.x - sh.x1,
+        vy = c.y - sh.y1,
+        proj = vx * sh.nx + vy * sh.ny;
+      proj = Math.max(0, Math.min(sh.len, proj));
+      let closestX = sh.x1 + sh.nx * proj,
+        closestY = sh.y1 + sh.ny * proj,
+        dist = Math.sqrt((c.x - closestX) ** 2 + (c.y - closestY) ** 2);
+      if (dist < c.r + sh.w) {
+        blocked = true;
+        pS(750, 0.06);
+        bst(closestX, closestY, "#fd0");
+        sCoins.splice(i, 1);
+        break;
+      }
+    }
+
+    if (!blocked) {
+      // Check if coin hits rocket (collect it!)
+      let dx = c.x - W / 2,
+        dy = c.y - H / 2,
+        dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < c.r + P) {
+        combo++;
+        comboT = now + 2000;
+        let pts = 15 + combo * 2;
+        S += pts;
+        fT(c.x, c.y, "+" + pts, "#ff0");
+        if (combo > 1) fT(W / 2, H / 2 - 50, "x" + combo, "#0f0");
+        pS(800 + combo * 30, 0.1);
+        hit(3, "rgba(255,255,255,0.4)", 0);
+        bst(c.x, c.y, "#fd0");
+        sCoins.splice(i, 1);
+        uU();
+      } else if (c.x < -50 || c.x > W + 50 || c.y < -50 || c.y > H + 50) {
+        sCoins.splice(i, 1);
+      }
     }
   }
 

@@ -66,11 +66,52 @@
       <div id="mb" style="display: none"><div id="mf"></div></div>
       <div id="lv">♥♥♥</div>
     </div>
+    <button
+      id="muteBtn"
+      style="
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 100;
+        font-size: 24px;
+        background: rgba(0, 0, 0, 0.5);
+        border: none;
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      "
+    >
+      🔊
+    </button>
     <div id="sel" style="display: none">
       <h2>Choose Mode</h2>
-      <button id="bgr">🚀 Gyro Run</button>
-      <button id="bvc">🎤 Voice Jetpack</button>
-      <button id="bsa">🛡️ Shield Arena</button>
+      <button id="bk" style="position:absolute;top:12px;left:12px;padding:6px 12px;font-size:13px">⚙️ Setup</button>
+      <button id="bgr">Gyro Run</button>
+      <button id="bsa">Shield Arena</button>
+      <div id="spd" style="font-size:11px;color:#aaf;margin:-10px 0 12px;text-align:center">
+        🔒 <span id="sp">0/250</span>
+        <div
+          style="height:3px;background:rgba(70,130,255,0.3);border-radius:2px;margin:3px auto 0;max-width:200px"
+        >
+          <div
+            id="spb"
+            style="height:100%;background:#4af;border-radius:2px;width:0%"
+          ></div>
+        </div>
+      </div>
+      <button id="bvc">Voice Jetpack</button>
+      <div id="vpd" style="font-size:11px;color:#aaf;margin:-10px 0 12px;text-align:center">
+        🔒 <span id="vp">0/150</span>
+        <div
+          style="height:3px;background:rgba(70,130,255,0.3);border-radius:2px;margin:3px auto 0;max-width:200px"
+        >
+          <div
+            id="vpb"
+            style="height:100%;background:#4af;border-radius:2px;width:0%"
+          ></div>
+        </div>
+      </div>
     </div>
     <div id="mcp" style="display: none">
       <h2>Enable Mic</h2>
@@ -80,9 +121,14 @@
     <div id="go" style="display: none">
       <h2>Game Over</h2>
       <div id="fs"></div>
-      <button id="r">Play Again</button><button id="cg">Change Game</button><button id="cs">Setup</button>
+      <button id="r">Play Again</button><button id="cg">Change Game</button
+      ><button id="cs">Setup</button>
     </div>
     <div id="ht" style="display: none">Make noise to fly!</div>
+    <div
+      id="tst"
+      style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(255,60,60,0.95);color:#fff;padding:20px 40px;border-radius:12px;font-size:24px;font-weight:bold;z-index:100"
+    ></div>
     <script src="script.js"></script>
   </body>
 </html>

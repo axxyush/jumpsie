@@ -272,3 +272,12 @@ button:active {
 #cg {
   background: linear-gradient(135deg, #555, #333);
 }
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
