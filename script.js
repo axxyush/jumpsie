@@ -3,6 +3,7 @@ let E = "🚀",
   S = 0,
   L = 3,
   G = "setup",
+  MODE = "",
   W,
   H,
   P = 28,
@@ -43,7 +44,18 @@ let E = "🚀",
   bsT = 30,
   nbT = 0,
   nbX = 0,
-  nbY = 0;
+  nbY = 0,
+  vY = 0,
+  vObs = [],
+  vCns = [],
+  scX = 0,
+  mic,
+  micS,
+  micA,
+  micN,
+  vol = 0,
+  base = 0,
+  calT = 0;
 
 const c = document.getElementById("g"),
   cx = c.getContext("2d"),
@@ -59,9 +71,16 @@ const c = document.getElementById("g"),
   go = document.getElementById("go"),
   fsE = document.getElementById("fs"),
   rB = document.getElementById("r"),
+  cgB = document.getElementById("cg"),
   csB = document.getElementById("cs"),
   mp = document.getElementById("mp2"),
-  emB = document.getElementById("em");
+  emB = document.getElementById("em"),
+  sel = document.getElementById("sel"),
+  bgrB = document.getElementById("bgr"),
+  bvcB = document.getElementById("bvc"),
+  mcp = document.getElementById("mcp"),
+  emcB = document.getElementById("emc"),
+  htE = document.getElementById("ht");
 
 function ml() {
   return cb < 2 ? 1 : cb < 5 ? 2 : cb < 10 ? 3 : 5;
@@ -155,10 +174,16 @@ document.querySelector(".eb").classList.add("sel");
 stB.onclick = () => {
   N = pnI.value.trim() || "Player";
   s.style.display = "none";
-  c.style.display = "block";
-  h.style.display = "flex";
+  sel.style.display = "flex";
   rC();
   window.addEventListener("resize", rC);
+};
+
+bgrB.onclick = () => {
+  MODE = "gyro";
+  sel.style.display = "none";
+  c.style.display = "block";
+  h.style.display = "flex";
   if (
     typeof DeviceOrientationEvent !== "undefined" &&
     typeof DeviceOrientationEvent.requestPermission === "function"
@@ -168,6 +193,29 @@ stB.onclick = () => {
     iM();
     iG();
   }
+};
+
+bvcB.onclick = () => {
+  MODE = "voice";
+  sel.style.display = "none";
+  c.style.display = "block";
+  h.style.display = "flex";
+  mcp.style.display = "flex";
+};
+
+emcB.onclick = () => {
+  navigator.mediaDevices
+    .getUserMedia({ audio: true })
+    .then((stream) => {
+      mcp.style.display = "none";
+      iMic(stream);
+      iV();
+    })
+    .catch(() => {
+      alert("Mic denied");
+      mcp.style.display = "none";
+      sel.style.display = "flex";
+    });
 };
 
 emB.onclick = () => {
@@ -540,11 +588,18 @@ function dL() {
 }
 
 function sD(t) {
-  G = "dying";
-  dS = Date.now();
-  dT = t;
-  pS(150, 0.3);
-  hit(18, "rgba(180,80,255,1)", 8);
+  if (MODE === "voice") {
+    G = "dying";
+    dS = Date.now();
+    pS(150, 0.3);
+    hit(18, "rgba(255,60,60,1)", 8);
+  } else {
+    G = "dying";
+    dS = Date.now();
+    dT = t;
+    pS(150, 0.3);
+    hit(18, "rgba(180,80,255,1)", 8);
+  }
 }
 function bst(x, y, co) {
   for (let i = 0; i < 8; i++) {
@@ -875,7 +930,11 @@ function dBs(x, y, sp) {
 
 function uU() {
   scE.textContent = S;
-  lvE.textContent = "♥".repeat(Math.max(0, L));
+  if (MODE === "voice") {
+    lvE.textContent = "Pillars: " + S;
+  } else {
+    lvE.textContent = "♥".repeat(Math.max(0, L));
+  }
 }
 function pS(f, d) {
   if (!A) return;
@@ -892,12 +951,21 @@ function pS(f, d) {
 
 rB.onclick = () => {
   go.style.display = "none";
-  iG();
+  MODE === "gyro" ? iG() : iV();
+};
+cgB.onclick = () => {
+  go.style.display = "none";
+  c.style.display = "none";
+  h.style.display = "none";
+  if (MODE === "voice") stopMic();
+  sel.style.display = "flex";
+  G = "setup";
 };
 csB.onclick = () => {
   go.style.display = "none";
   c.style.display = "none";
   h.style.display = "none";
+  if (MODE === "voice") stopMic();
   s.style.display = "block";
   G = "setup";
 };
@@ -909,7 +977,7 @@ c.addEventListener("touchstart", (e) => {
   tY = e.touches[0].clientY;
 });
 c.addEventListener("touchmove", (e) => {
-  if (G !== "play") return;
+  if (G !== "play" || MODE !== "gyro") return;
   e.preventDefault();
   let dx = e.touches[0].clientX - tX,
     dy = e.touches[0].clientY - tY,
@@ -918,6 +986,223 @@ c.addEventListener("touchmove", (e) => {
   gy = dy * ts;
 });
 c.addEventListener("touchend", () => {
-  gx *= 0.5;
-  gy *= 0.5;
+  if (MODE === "gyro") {
+    gx *= 0.5;
+    gy *= 0.5;
+  }
 });
+
+function iMic(stream) {
+  mic = stream;
+  if (!A) A = new (window.AudioContext || window.webkitAudioContext)();
+  micS = A.createMediaStreamSource(stream);
+  micA = A.createAnalyser();
+  micA.fftSize = 256;
+  micS.connect(micA);
+  micN = new Uint8Array(micA.frequencyBinCount);
+  calT = Date.now() + 800;
+  base = 0;
+}
+
+function stopMic() {
+  if (mic) {
+    mic.getTracks().forEach((t) => t.stop());
+    mic = null;
+  }
+  if (micS) {
+    micS.disconnect();
+    micS = null;
+  }
+  if (micA) micA = null;
+}
+
+function iV() {
+  if (!A) A = new (window.AudioContext || window.webkitAudioContext)();
+  if (A.state === "suspended") A.resume();
+  S = 0;
+  G = "play";
+  vObs = [];
+  PT = [];
+  TX = [];
+  T = 0;
+  py = H * 0.35;
+  vY = 0;
+  scX = 0;
+  sT = 1.5;
+  vol = 0;
+  sh = 0;
+  frz = 0;
+  fxA = 0;
+  htE.style.display = "block";
+  setTimeout(() => (htE.style.display = "none"), 1500);
+  lvE.textContent = "Pillars: 0";
+  mbB.style.display = "block";
+  loopId++;
+  let myId = loopId;
+  function run() {
+    if (myId !== loopId) return;
+    now = Date.now();
+    if (frz > 0) {
+      frz--;
+      drV();
+    } else if (G === "play") vL();
+    else if (G === "dying") {
+      if (Date.now() - dS > 800) {
+        G = "gameover";
+        fsE.textContent = N + " — " + S + " pillars";
+        go.style.display = "flex";
+      } else drV();
+    }
+    requestAnimationFrame(run);
+  }
+  requestAnimationFrame(run);
+}
+
+function vL() {
+  let dt = 0.016;
+  T += dt;
+
+  // Scroll speed
+  let speed = 150 + T * 6;
+  scX += speed * dt;
+
+  // Mic volume - SUPER sensitive!
+  if (micA) {
+    micA.getByteTimeDomainData(micN);
+    let sum = 0;
+    for (let i = 0; i < micN.length; i++) sum += Math.abs(micN[i] - 128);
+    let raw = sum / micN.length / 128;
+    if (now < calT) base = Math.max(base, raw * 0.3);
+    let eff = Math.max(0, (raw - base) * 3.5);
+    vol = vol * 0.55 + eff * 0.45;
+  }
+
+  // Physics - VERY STRONG thrust!
+  let gravity = 600;
+  let thrust = vol * 5500;
+  vY += (gravity - thrust) * dt;
+  if (vol > 0.08) vY *= 0.94;
+  vY = Math.max(-550, Math.min(550, vY));
+  py += vY * dt;
+
+  // Spawn obstacles - Flappy Bird style spacing
+  let gap = 180;
+  sT += dt;
+  let spR = Math.max(1.3, 2.0 - T * 0.025);
+  if (sT > spR) {
+    sT = 0;
+    let gapY = 140 + Math.random() * (H - 320);
+    vObs.push({ x: scX + W + 100, top: gapY - gap / 2, bot: gapY + gap / 2 });
+  }
+
+  px = 120;
+
+  // Update & collision
+  for (let i = vObs.length - 1; i >= 0; i--) {
+    let ob = vObs[i];
+    let screenX = ob.x - scX;
+
+    if (screenX < -100) {
+      vObs.splice(i, 1);
+    } else if (screenX < px + P && screenX + 50 > px - P) {
+      // Player hits pipe
+      if (py - P < ob.top || py + P > ob.bot) {
+        hit(12, "rgba(255,60,60,1)", 4);
+        sD("crash");
+        return;
+      } else if (!ob.p && screenX + 25 < px) {
+        ob.p = 1;
+        S += 1;
+        pS(700, 0.08);
+      }
+    }
+  }
+
+  for (let i = PT.length - 1; i >= 0; i--) {
+    let p = PT[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.a -= 0.02;
+    if (p.a <= 0) PT.splice(i, 1);
+  }
+
+  // Bounds
+  if (py < P) {
+    py = P;
+    vY = Math.max(vY, 0);
+  }
+  if (py > H - P - 10) {
+    hit(15, "rgba(255,60,60,1)", 5);
+    sD("crash");
+    return;
+  }
+
+  uU();
+  drV();
+}
+
+function drV() {
+  let ox = 0,
+    oy = 0;
+  if (sh > 0) {
+    ox = (Math.random() - 0.5) * sh;
+    oy = (Math.random() - 0.5) * sh;
+    sh *= 0.85;
+    if (Date.now() - shT > 160) sh = 0;
+  }
+
+  cx.save();
+  cx.translate(ox, oy);
+  cx.fillStyle = "#000";
+  cx.fillRect(0, 0, W, H);
+
+  // Simple gradient
+  let g = cx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "rgba(20,10,40,.15)");
+  g.addColorStop(1, "rgba(10,20,50,.15)");
+  cx.fillStyle = g;
+  cx.fillRect(0, 0, W, H);
+
+  // Obstacles
+  vObs.forEach((ob) => {
+    let x = ob.x - scX;
+    cx.fillStyle = "#444";
+    cx.fillRect(x, 0, 50, ob.top);
+    cx.fillRect(x, ob.bot, 50, H - ob.bot);
+    cx.strokeStyle = "#666";
+    cx.lineWidth = 3;
+    cx.strokeRect(x, 0, 50, ob.top);
+    cx.strokeRect(x, ob.bot, 50, H - ob.bot);
+  });
+
+  PT.forEach((p) => {
+    cx.fillStyle = p.c.replace(")", "," + p.a + ")").replace("rgb", "rgba");
+    cx.beginPath();
+    cx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+    cx.fill();
+  });
+
+  // Player
+  if (G === "play") {
+    cx.save();
+    cx.translate(px, py);
+    cx.rotate(vY * 0.002);
+    cx.font = "42px sans-serif";
+    cx.textAlign = "center";
+    cx.textBaseline = "middle";
+    cx.fillText(E, 0, 0);
+    cx.restore();
+  }
+
+  // Mic meter
+  mfB.style.width = Math.min(vol * 100, 100) + "%";
+
+  cx.restore();
+
+  if (fxA > 0) {
+    cx.fillStyle = fxC.replace("1)", fxA + ")");
+    cx.fillRect(0, 0, W, H);
+    fxA *= 0.75;
+    if (fxA < 0.02) fxA = 0;
+  }
+}
