@@ -55,7 +55,13 @@ let E = "🚀",
   micN,
   vol = 0,
   base = 0,
-  calT = 0;
+  calT = 0,
+  shields = [],
+  enemies = [],
+  sCoins = [],
+  maxShields = 6,
+  curShield = null,
+  coinSpawnT = 0;
 
 const c = document.getElementById("g"),
   cx = c.getContext("2d"),
@@ -78,6 +84,7 @@ const c = document.getElementById("g"),
   sel = document.getElementById("sel"),
   bgrB = document.getElementById("bgr"),
   bvcB = document.getElementById("bvc"),
+  bsaB = document.getElementById("bsa"),
   mcp = document.getElementById("mcp"),
   emcB = document.getElementById("emc"),
   htE = document.getElementById("ht");
@@ -201,6 +208,14 @@ bvcB.onclick = () => {
   c.style.display = "block";
   h.style.display = "flex";
   mcp.style.display = "flex";
+};
+
+bsaB.onclick = () => {
+  MODE = "shield";
+  sel.style.display = "none";
+  c.style.display = "block";
+  h.style.display = "flex";
+  iS();
 };
 
 emcB.onclick = () => {
@@ -951,13 +966,14 @@ function pS(f, d) {
 
 rB.onclick = () => {
   go.style.display = "none";
-  MODE === "gyro" ? iG() : iV();
+  MODE === "gyro" ? iG() : MODE === "voice" ? iV() : iS();
 };
 cgB.onclick = () => {
   go.style.display = "none";
   c.style.display = "none";
   h.style.display = "none";
   if (MODE === "voice") stopMic();
+  if (MODE === "shield") curShield = null;
   sel.style.display = "flex";
   G = "setup";
 };
@@ -966,6 +982,7 @@ csB.onclick = () => {
   c.style.display = "none";
   h.style.display = "none";
   if (MODE === "voice") stopMic();
+  if (MODE === "shield") curShield = null;
   s.style.display = "block";
   G = "setup";
 };
@@ -990,6 +1007,60 @@ c.addEventListener("touchend", () => {
     gx *= 0.5;
     gy *= 0.5;
   }
+});
+
+c.addEventListener("pointerdown", (e) => {
+  if (MODE !== "shield" || G !== "play") return;
+  let rect = c.getBoundingClientRect();
+  curShield = {
+    x1: e.clientX - rect.left,
+    y1: e.clientY - rect.top,
+    x2: e.clientX - rect.left,
+    y2: e.clientY - rect.top,
+  };
+});
+
+c.addEventListener("pointermove", (e) => {
+  if (MODE !== "shield" || !curShield) return;
+  e.preventDefault();
+  let rect = c.getBoundingClientRect();
+  let x = e.clientX - rect.left,
+    y = e.clientY - rect.top;
+  let dx = x - curShield.x1,
+    dy = y - curShield.y1,
+    len = Math.sqrt(dx * dx + dy * dy);
+  if (len > 120) {
+    curShield.x2 = curShield.x1 + (dx / len) * 120;
+    curShield.y2 = curShield.y1 + (dy / len) * 120;
+  } else {
+    curShield.x2 = x;
+    curShield.y2 = y;
+  }
+});
+
+c.addEventListener("pointerup", () => {
+  if (MODE !== "shield" || !curShield) return;
+  let dx = curShield.x2 - curShield.x1,
+    dy = curShield.y2 - curShield.y1,
+    len = Math.sqrt(dx * dx + dy * dy);
+  if (len > 15 && shields.length < maxShields) {
+    let nx = dx / len,
+      ny = dy / len;
+    shields.push({
+      x1: curShield.x1,
+      y1: curShield.y1,
+      x2: curShield.x2,
+      y2: curShield.y2,
+      nx,
+      ny,
+      len,
+      w: 8,
+      born: Date.now(),
+      ttl: 800 + Math.random() * 400,
+    });
+    pS(700, 0.05);
+  }
+  curShield = null;
 });
 
 function iMic(stream) {
@@ -1033,6 +1104,10 @@ function iV() {
   sh = 0;
   frz = 0;
   fxA = 0;
+  nbT = 0;
+  nbX = W * 0.2;
+  nbY = H * 0.3;
+  gS();
   htE.style.display = "block";
   setTimeout(() => (htE.style.display = "none"), 1500);
   lvE.textContent = "Pillars: 0";
@@ -1061,6 +1136,11 @@ function iV() {
 function vL() {
   let dt = 0.016;
   T += dt;
+
+  // Nebula animation
+  nbT += dt * 0.5;
+  nbX = W * 0.2 + Math.sin(nbT) * 0.08 * W;
+  nbY = H * 0.3 + Math.cos(nbT * 0.7) * 0.06 * H;
 
   // Scroll speed
   let speed = 150 + T * 6;
@@ -1156,12 +1236,54 @@ function drV() {
   cx.fillStyle = "#000";
   cx.fillRect(0, 0, W, H);
 
-  // Simple gradient
-  let g = cx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "rgba(20,10,40,.15)");
-  g.addColorStop(1, "rgba(10,20,50,.15)");
-  cx.fillStyle = g;
+  // Procedural nebula clouds
+  let g1 = cx.createRadialGradient(nbX, nbY, 0, nbX, nbY, W * 0.4);
+  g1.addColorStop(0, "rgba(100,50,150,.08)");
+  g1.addColorStop(1, "rgba(100,50,150,0)");
+  cx.fillStyle = g1;
   cx.fillRect(0, 0, W, H);
+
+  let nbX2 = W * 0.8 + Math.cos(nbT * 0.8) * 0.1 * W,
+    nbY2 = H * 0.7 + Math.sin(nbT * 0.6) * 0.08 * H;
+  let g2 = cx.createRadialGradient(nbX2, nbY2, 0, nbX2, nbY2, W * 0.35);
+  g2.addColorStop(0, "rgba(50,80,180,.06)");
+  g2.addColorStop(1, "rgba(50,80,180,0)");
+  cx.fillStyle = g2;
+  cx.fillRect(0, 0, W, H);
+
+  // 3D star tunnel
+  let speed = Math.abs(vY) * 0.5 + 2;
+  ST.forEach((st) => {
+    st.z -= speed;
+    if (st.z < 1) {
+      st.z += 1000;
+      st.x = (Math.random() - 0.5) * W * 2;
+      st.y = (Math.random() - 0.5) * H * 2;
+    }
+
+    let scale = 400 / st.z;
+    let sx = W / 2 + st.x * scale;
+    let sy = H / 2 + st.y * scale;
+    let size = st.r * scale;
+
+    if (sx > -50 && sx < W + 50 && sy > -50 && sy < H + 50 && size > 0.2) {
+      let alpha = st.a * Math.min(1, scale);
+      cx.fillStyle = "rgba(255,255,255," + alpha + ")";
+      cx.beginPath();
+      cx.arc(sx, sy, size, 0, Math.PI * 2);
+      cx.fill();
+
+      // Warp trail
+      if (speed > 5 && size > 1) {
+        cx.strokeStyle = "rgba(255,255,255," + alpha * 0.3 + ")";
+        cx.lineWidth = size * 0.5;
+        cx.beginPath();
+        cx.moveTo(sx, sy);
+        cx.lineTo(sx + st.x * scale * 0.95, sy + st.y * scale * 0.95);
+        cx.stroke();
+      }
+    }
+  });
 
   // Obstacles
   vObs.forEach((ob) => {
@@ -1196,6 +1318,347 @@ function drV() {
 
   // Mic meter
   mfB.style.width = Math.min(vol * 100, 100) + "%";
+
+  cx.restore();
+
+  if (fxA > 0) {
+    cx.fillStyle = fxC.replace("1)", fxA + ")");
+    cx.fillRect(0, 0, W, H);
+    fxA *= 0.75;
+    if (fxA < 0.02) fxA = 0;
+  }
+}
+
+function iS() {
+  if (!A) A = new (window.AudioContext || window.webkitAudioContext)();
+  if (A.state === "suspended") A.resume();
+  S = 0;
+  L = 3;
+  G = "play";
+  shields = [];
+  enemies = [];
+  sCoins = [];
+  PT = [];
+  TX = [];
+  T = 0;
+  sT = 0;
+  coinSpawnT = 0;
+  sh = 0;
+  frz = 0;
+  fxA = 0;
+  nbT = 0;
+  nbX = W * 0.2;
+  nbY = H * 0.3;
+  curShield = null;
+  gS();
+  htE.textContent = "DRAW TO BLOCK";
+  htE.style.display = "block";
+  setTimeout(() => (htE.style.display = "none"), 2000);
+  uU();
+  loopId++;
+  let myId = loopId;
+  function run() {
+    if (myId !== loopId) return;
+    now = Date.now();
+    if (frz > 0) {
+      frz--;
+      drSA();
+    } else if (G === "play") sL();
+    else if (G === "dying") {
+      if (Date.now() - dS > 1000) {
+        G = "gameover";
+        fsE.textContent = N + " — " + S;
+        go.style.display = "flex";
+      } else drSA();
+    }
+    requestAnimationFrame(run);
+  }
+  requestAnimationFrame(run);
+}
+
+function sL() {
+  let dt = 0.016;
+  T += dt;
+
+  // Nebula animation
+  nbT += dt * 0.5;
+  nbX = W * 0.2 + Math.sin(nbT) * 0.08 * W;
+  nbY = H * 0.3 + Math.cos(nbT * 0.7) * 0.06 * H;
+
+  // Remove expired shields
+  for (let i = shields.length - 1; i >= 0; i--) {
+    if (now - shields[i].born > shields[i].ttl) shields.splice(i, 1);
+  }
+
+  // Spawn enemies from edges - VERY FAST!
+  sT += dt;
+  let spR = Math.max(0.25, 0.65 - T * 0.025);
+  if (sT > spR) {
+    sT = 0;
+    let side = Math.floor(Math.random() * 4),
+      ex,
+      ey,
+      speed = 150 + T * 6;
+    if (side === 0) {
+      ex = -30;
+      ey = Math.random() * H;
+    } else if (side === 1) {
+      ex = W + 30;
+      ey = Math.random() * H;
+    } else if (side === 2) {
+      ex = Math.random() * W;
+      ey = -30;
+    } else {
+      ex = Math.random() * W;
+      ey = H + 30;
+    }
+    let dx = W / 2 - ex,
+      dy = H / 2 - ey,
+      dist = Math.sqrt(dx * dx + dy * dy);
+    enemies.push({
+      x: ex,
+      y: ey,
+      vx: (dx / dist) * speed,
+      vy: (dy / dist) * speed,
+      r: 12,
+    });
+  }
+
+  // Spawn coins from edges - FREQUENT spawning!
+  coinSpawnT += dt;
+  let coinSpR = Math.max(0.4, 0.8 - T * 0.02);
+  if (coinSpawnT > coinSpR) {
+    coinSpawnT = 0;
+    let side = Math.floor(Math.random() * 4),
+      cx,
+      cy,
+      coinSpeed = 130 + T * 5;
+    if (side === 0) {
+      cx = -30;
+      cy = Math.random() * H;
+    } else if (side === 1) {
+      cx = W + 30;
+      cy = Math.random() * H;
+    } else if (side === 2) {
+      cx = Math.random() * W;
+      cy = -30;
+    } else {
+      cx = Math.random() * W;
+      cy = H + 30;
+    }
+    let dx = W / 2 - cx,
+      dy = H / 2 - cy,
+      dist = Math.sqrt(dx * dx + dy * dy);
+    sCoins.push({
+      x: cx,
+      y: cy,
+      vx: (dx / dist) * coinSpeed,
+      vy: (dy / dist) * coinSpeed,
+      r: 12,
+    });
+  }
+
+  // Update enemies
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    let e = enemies[i];
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+
+    // Check collision with shields
+    let blocked = false;
+    for (let j = 0; j < shields.length; j++) {
+      let sh = shields[j];
+      let vx = e.x - sh.x1,
+        vy = e.y - sh.y1,
+        proj = vx * sh.nx + vy * sh.ny;
+      proj = Math.max(0, Math.min(sh.len, proj));
+      let closestX = sh.x1 + sh.nx * proj,
+        closestY = sh.y1 + sh.ny * proj,
+        dist = Math.sqrt((e.x - closestX) ** 2 + (e.y - closestY) ** 2);
+      if (dist < e.r + sh.w) {
+        blocked = true;
+        S += 5;
+        pS(650, 0.08);
+        hit(3, "rgba(100,200,255,1)", 1);
+        bst(closestX, closestY, "#4af");
+        enemies.splice(i, 1);
+        break;
+      }
+    }
+
+    if (!blocked) {
+      // Check collision with rocket
+      let dx = e.x - W / 2,
+        dy = e.y - H / 2,
+        dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < e.r + P) {
+        L--;
+        pS(200, 0.2);
+        hit(10, "rgba(255,60,60,1)", 3);
+        bst(e.x, e.y, "#f44");
+        enemies.splice(i, 1);
+        if (L <= 0) sD("enemy");
+        uU();
+      } else if (e.x < -50 || e.x > W + 50 || e.y < -50 || e.y > H + 50) {
+        enemies.splice(i, 1);
+      }
+    }
+  }
+
+  // Update coins - they fly toward rocket!
+  for (let i = sCoins.length - 1; i >= 0; i--) {
+    let c = sCoins[i];
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+
+    // Check if coin hits rocket (collect it!)
+    let dx = c.x - W / 2,
+      dy = c.y - H / 2,
+      dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < c.r + P) {
+      S += 15;
+      pS(800, 0.1);
+      hit(4, "rgba(255,220,50,1)", 1);
+      bst(c.x, c.y, "#fd0");
+      sCoins.splice(i, 1);
+      uU();
+    } else if (c.x < -50 || c.x > W + 50 || c.y < -50 || c.y > H + 50) {
+      // Coin missed - remove it
+      sCoins.splice(i, 1);
+    }
+  }
+
+  for (let i = PT.length - 1; i >= 0; i--) {
+    let p = PT[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.a -= 0.02;
+    if (p.a <= 0) PT.splice(i, 1);
+  }
+
+  uU();
+  drSA();
+}
+
+function drSA() {
+  let ox = 0,
+    oy = 0;
+  if (sh > 0) {
+    ox = (Math.random() - 0.5) * sh;
+    oy = (Math.random() - 0.5) * sh;
+    sh *= 0.85;
+    if (Date.now() - shT > 160) sh = 0;
+  }
+
+  cx.save();
+  cx.translate(ox, oy);
+  cx.fillStyle = "#000";
+  cx.fillRect(0, 0, W, H);
+
+  // Procedural nebula clouds
+  let g1 = cx.createRadialGradient(nbX, nbY, 0, nbX, nbY, W * 0.4);
+  g1.addColorStop(0, "rgba(100,50,150,.08)");
+  g1.addColorStop(1, "rgba(100,50,150,0)");
+  cx.fillStyle = g1;
+  cx.fillRect(0, 0, W, H);
+
+  let nbX2 = W * 0.8 + Math.cos(nbT * 0.8) * 0.1 * W,
+    nbY2 = H * 0.7 + Math.sin(nbT * 0.6) * 0.08 * H;
+  let g2 = cx.createRadialGradient(nbX2, nbY2, 0, nbX2, nbY2, W * 0.35);
+  g2.addColorStop(0, "rgba(50,80,180,.06)");
+  g2.addColorStop(1, "rgba(50,80,180,0)");
+  cx.fillStyle = g2;
+  cx.fillRect(0, 0, W, H);
+
+  // 3D star tunnel
+  let speed = 3;
+  ST.forEach((st) => {
+    st.z -= speed;
+    if (st.z < 1) {
+      st.z += 1000;
+      st.x = (Math.random() - 0.5) * W * 2;
+      st.y = (Math.random() - 0.5) * H * 2;
+    }
+
+    let scale = 400 / st.z;
+    let sx = W / 2 + st.x * scale;
+    let sy = H / 2 + st.y * scale;
+    let size = st.r * scale;
+
+    if (sx > -50 && sx < W + 50 && sy > -50 && sy < H + 50 && size > 0.2) {
+      let alpha = st.a * Math.min(1, scale);
+      cx.fillStyle = "rgba(255,255,255," + alpha + ")";
+      cx.beginPath();
+      cx.arc(sx, sy, size, 0, Math.PI * 2);
+      cx.fill();
+    }
+  });
+
+  // Shields
+  shields.forEach((sh) => {
+    let ag = now - sh.born,
+      fadeStart = sh.ttl * 0.6,
+      al = ag > fadeStart ? 1 - (ag - fadeStart) / (sh.ttl * 0.4) : 1;
+    cx.globalAlpha = al;
+    cx.strokeStyle = "#4af";
+    cx.lineWidth = sh.w;
+    cx.lineCap = "round";
+    cx.shadowBlur = 10;
+    cx.shadowColor = "#4af";
+    cx.beginPath();
+    cx.moveTo(sh.x1, sh.y1);
+    cx.lineTo(sh.x2, sh.y2);
+    cx.stroke();
+    cx.shadowBlur = 0;
+    cx.globalAlpha = 1;
+  });
+
+  // Current drawing shield
+  if (curShield) {
+    cx.globalAlpha = 0.6;
+    cx.strokeStyle = "#8cf";
+    cx.lineWidth = 8;
+    cx.lineCap = "round";
+    cx.shadowBlur = 12;
+    cx.shadowColor = "#8cf";
+    cx.beginPath();
+    cx.moveTo(curShield.x1, curShield.y1);
+    cx.lineTo(curShield.x2, curShield.y2);
+    cx.stroke();
+    cx.shadowBlur = 0;
+    cx.globalAlpha = 1;
+  }
+
+  // Enemies
+  enemies.forEach((e) => {
+    cx.fillStyle = "#f44";
+    cx.beginPath();
+    cx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+    cx.fill();
+    cx.strokeStyle = "#f88";
+    cx.lineWidth = 2;
+    cx.stroke();
+  });
+
+  // Coins
+  sCoins.forEach((c) => {
+    dC(c.x, c.y);
+  });
+
+  PT.forEach((p) => {
+    cx.fillStyle = p.c.replace(")", "," + p.a + ")").replace("rgb", "rgba");
+    cx.beginPath();
+    cx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+    cx.fill();
+  });
+
+  // Rocket at center
+  if (G === "play") {
+    cx.font = "42px sans-serif";
+    cx.textAlign = "center";
+    cx.textBaseline = "middle";
+    cx.fillText(E, W / 2, H / 2);
+  }
 
   cx.restore();
 
