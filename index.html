@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="stylesheet" href="style.css" />
+    <title>Jumpsie</title>
+  </head>
+  <body>
+    <div id="s">
+      <h1>Jumpsie</h1>
+      <p class="t">Tilt to fly. Grab coins. Avoid bombs.</p>
+      <div class="sec">
+        <h3>Game Items</h3>
+        <div class="ic">
+          <div>
+            <canvas id="cp" width="50" height="50"></canvas
+            ><span>Coin +10</span>
+          </div>
+          <div>
+            <canvas id="bp" width="50" height="50"></canvas
+            ><span>Bomb -1♥</span>
+          </div>
+          <div>
+            <canvas id="mp" width="50" height="50"></canvas
+            ><span>Magnet 3s</span>
+          </div>
+          <div>
+            <canvas id="hp" width="50" height="50"></canvas
+            ><span>Black Hole!</span>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Player Name</h3>
+        <input id="pn" placeholder="Enter name" maxlength="15" value="Player" />
+      </div>
+      <div class="sec">
+        <h3>Choose Rocket</h3>
+        <div class="ep">
+          <button class="eb" data-emoji="🚀">🚀</button
+          ><button class="eb" data-emoji="🛸">🛸</button
+          ><button class="eb" data-emoji="✈️">✈️</button
+          ><button class="eb" data-emoji="🛩️">🛩️</button
+          ><button class="eb" data-emoji="🚁">🚁</button
+          ><button class="eb" data-emoji="🎮">🎮</button
+          ><button class="eb" data-emoji="👾">👾</button
+          ><button class="eb" data-emoji="🤖">🤖</button>
+        </div>
+        <div id="se">🚀</div>
+      </div>
+      <button id="st">Start Game</button>
+    </div>
+    <div id="mp2" style="display: none">
+      <h2>Enable Motion</h2>
+      <p>Tap to allow tilt</p>
+      <button id="em">Enable</button>
+    </div>
+    <canvas id="g"></canvas>
+    <div id="h">
+      <div id="sc">0</div>
+      <div id="mb" style="display: none"><div id="mf"></div></div>
+      <div id="lv">♥♥♥</div>
+    </div>
+    <div id="go" style="display: none">
+      <h2>Game Over</h2>
+      <div id="fs"></div>
+      <button id="r">Restart</button><button id="cs">Setup</button>
+    </div>
+    <script src="script.js"></script>
+  </body>
+</html>
